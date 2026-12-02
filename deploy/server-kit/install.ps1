@@ -107,7 +107,7 @@ try {
 
   Write-Step "Настройки"
   if (New-FromTemplate "$Src\server.env.example" "$InstallDir\config\server.env") {
-    Write-Host "Создан $InstallDir\config\server.env (почта пока выключена)"
+    Write-Host "Создан $InstallDir\config\server.env (почта: внутренний шлюз компании)"
   } else {
     Write-Host "Оставляю существующий $InstallDir\config\server.env"
   }
