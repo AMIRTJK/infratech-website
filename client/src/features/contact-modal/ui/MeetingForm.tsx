@@ -5,6 +5,7 @@ import { Input, Textarea, Button, DateTimePicker } from "@shared/ui";
 import type { ITranslation } from "@shared/config/i18n";
 import { cn } from "@shared/lib/cn";
 import { bookMeeting } from "../api/contact.api";
+import { formatTajikPhone } from "../lib/formatTajikPhone";
 import { INITIAL_FORM_DATA } from "../model/constants";
 import { HoneypotField } from "./HoneypotField";
 import type { IContactFormData, TSubmitStatus } from "../model/types";
@@ -31,7 +32,7 @@ export const MeetingForm: React.FC<IMeetingFormProps> = ({
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: name === "phone" ? formatTajikPhone(value) : value,
     }));
   };
 
@@ -159,6 +160,8 @@ export const MeetingForm: React.FC<IMeetingFormProps> = ({
             label={t.labelPhone}
             name="phone"
             type="tel"
+            inputMode="tel"
+            maxLength={17}
             theme={theme}
             value={formData.phone}
             onChange={handleChange}
