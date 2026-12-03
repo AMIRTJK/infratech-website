@@ -277,6 +277,23 @@ const getBCHDigit = (data: number): number => {
   return digit;
 };
 
+const getBCHTypeNumber = (data: number): number => {
+  const G18 =
+    (1 << 12) |
+    (1 << 11) |
+    (1 << 10) |
+    (1 << 9) |
+    (1 << 8) |
+    (1 << 5) |
+    (1 << 2) |
+    (1 << 0);
+  let d = data << 12;
+  while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+    d ^= G18 << (getBCHDigit(d) - getBCHDigit(G18));
+  }
+  return (data << 12) | d;
+};
+
 const getBCHTypeInfo = (data: number): number => {
   const G15 =
     (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
@@ -411,11 +428,28 @@ class QRModel {
           row8[15 - i - 1] = mod;
         }
       }
-      row8[8] = false;
     }
 
+    // Фиксированный тёмный модуль (ISO/IEC 18004) всегда равен true.
     const targetRow = this.modules[this.moduleCount - 8];
-    if (targetRow) targetRow[8] = false;
+    if (targetRow) targetRow[8] = true;
+  }
+
+  setupTypeNumber(): void {
+    if (this.version < 7) return;
+    const bits = getBCHTypeNumber(this.version);
+    for (let i = 0; i < 18; i++) {
+      const mod = ((bits >> i) & 1) === 1;
+      const r1 = Math.floor(i / 3);
+      const c1 = (i % 3) + this.moduleCount - 8 - 3;
+      const row1 = this.modules[r1];
+      if (row1) row1[c1] = mod;
+
+      const r2 = (i % 3) + this.moduleCount - 8 - 3;
+      const c2 = Math.floor(i / 3);
+      const row2 = this.modules[r2];
+      if (row2) row2[c2] = mod;
+    }
   }
 
   mapData(data: number[], maskPattern: number): void {
@@ -426,6 +460,7 @@ class QRModel {
     const maskFunc = getMaskFunction(maskPattern);
 
     for (let col = this.moduleCount - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
       while (true) {
         for (let c = 0; c < 2; c++) {
           const currentCol = col - c;
@@ -463,6 +498,7 @@ class QRModel {
     this.setupPositionAdjustPattern();
     this.setupTimingPattern();
     this.setupTypeInfo(maskPattern);
+    this.setupTypeNumber();
     this.mapData(data, maskPattern);
   }
 }
