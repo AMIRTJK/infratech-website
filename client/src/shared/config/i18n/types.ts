@@ -34,4 +34,5 @@ export interface ITranslation {
   scanLabel: string;
   submitting: string;
   errorSubmit: string;
+  errorInvalidEmail: string;
 }

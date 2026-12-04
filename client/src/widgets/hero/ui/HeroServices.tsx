@@ -33,7 +33,7 @@ export const HeroServices: React.FC<IHeroServicesProps> = ({
               "px-1.5 sm:px-3 md:px-4 text-[9px] sm:text-[11px] md:text-xs font-brand tracking-[0.06em] sm:tracking-[0.16em] md:tracking-[0.18em] uppercase transition-colors duration-300 cursor-default select-none whitespace-normal sm:whitespace-nowrap leading-tight",
               isDark
                 ? "text-neutral-400/70 hover:text-[#D4AF37]"
-                : "text-black/80 hover:text-black"
+                : "text-black/85 hover:text-black/45"
             )}
           >
             {service}

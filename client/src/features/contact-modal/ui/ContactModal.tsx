@@ -28,6 +28,8 @@ export const ContactModal: React.FC<IContactModalProps> = ({
       theme={theme}
       title={t.modalLabel}
       subtitle={t.modalHeading}
+      shouldCloseOnOverlayClick={false}
+      shouldCloseOnEsc={false}
       className="max-w-[940px]"
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch pt-1">

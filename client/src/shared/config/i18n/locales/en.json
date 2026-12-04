@@ -30,5 +30,6 @@
   "sentSuccess": "✓ SENT!",
   "scanLabel": "SCAN TO CONTACT",
   "submitting": "SENDING...",
-  "errorSubmit": "Failed to send. Please try again."
+  "errorSubmit": "Failed to send. Please try again.",
+  "errorInvalidEmail": "Please enter a valid email"
 }

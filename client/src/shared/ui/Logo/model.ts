@@ -12,3 +12,4 @@ export const LOGO_PATH = [
   "M1741 0h20v46h87V0h20v109h-20V64h-87v45h-20z",
 ].join("");
 
+

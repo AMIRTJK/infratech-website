@@ -6,6 +6,7 @@ import type { ITranslation } from "@shared/config/i18n";
 import { cn } from "@shared/lib/cn";
 import { sendContactEmail } from "../api/contact.api";
 import { formatTajikPhone } from "../lib/formatTajikPhone";
+import { isValidEmail } from "../lib/validateEmail";
 import { INITIAL_FORM_DATA } from "../model/constants";
 import { HoneypotField } from "./HoneypotField";
 import type { IContactFormData, TSubmitStatus } from "../model/types";
@@ -24,22 +25,39 @@ export const EmailForm: React.FC<IEmailFormProps> = ({
   const [formData, setFormData] = useState<IContactFormData>(INITIAL_FORM_DATA);
   const [status, setStatus] = useState<TSubmitStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string>("");
+  const [isEmailInvalid, setIsEmailInvalid] = useState<boolean>(false);
   const isDark = theme === "dark";
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
+    if (name === "email" && isEmailInvalid) {
+      setIsEmailInvalid(false);
+    }
     setFormData((prev) => ({
       ...prev,
       [name]: name === "phone" ? formatTajikPhone(value) : value,
     }));
   };
 
+  const handleEmailBlur = () => {
+    if (formData.email.trim().length > 0 && !isValidEmail(formData.email)) {
+      setIsEmailInvalid(true);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (!isValidEmail(formData.email)) {
+      setIsEmailInvalid(true);
+      return;
+    }
+
     setStatus("submitting");
     setErrorMessage("");
+    setIsEmailInvalid(false);
 
     const result = await sendContactEmail(formData);
 
@@ -144,6 +162,8 @@ export const EmailForm: React.FC<IEmailFormProps> = ({
               theme={theme}
               value={formData.email}
               onChange={handleChange}
+              onBlur={handleEmailBlur}
+              error={isEmailInvalid ? t.errorInvalidEmail : undefined}
               placeholder={t.placeholderEmail}
               required
             />

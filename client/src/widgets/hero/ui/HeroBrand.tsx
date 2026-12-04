@@ -18,7 +18,7 @@ export const HeroBrand: React.FC<IHeroBrandProps> = ({
     <h1
       className={cn(
         "flex items-center justify-center w-full max-w-[300px] sm:max-w-[540px] md:max-w-[720px] lg:max-w-[860px] transition-colors duration-300",
-        theme === "dark" ? "text-white" : "text-black",
+        theme === "dark" ? "text-[#C59B27]" : "text-black",
         className
       )}
     >

@@ -9,6 +9,8 @@ export interface IModalProps {
   title?: string;
   subtitle?: string;
   theme?: TTheme;
+  shouldCloseOnOverlayClick?: boolean;
+  shouldCloseOnEsc?: boolean;
   children: React.ReactNode;
   className?: string;
 }
@@ -19,13 +21,15 @@ export const Modal: React.FC<IModalProps> = ({
   title,
   subtitle,
   theme = "dark",
+  shouldCloseOnOverlayClick = true,
+  shouldCloseOnEsc = true,
   children,
   className,
 }) => {
   const isDark = theme === "dark";
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !shouldCloseOnEsc) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -35,7 +39,7 @@ export const Modal: React.FC<IModalProps> = ({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, shouldCloseOnEsc]);
 
   if (!isOpen) return null;
 
@@ -47,7 +51,7 @@ export const Modal: React.FC<IModalProps> = ({
         "fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 backdrop-blur-md animate-in fade-in duration-200",
         isDark ? "bg-black/85" : "bg-black/60"
       )}
-      onClick={onClose}
+      onClick={shouldCloseOnOverlayClick ? onClose : undefined}
     >
       <div
         className={cn(
