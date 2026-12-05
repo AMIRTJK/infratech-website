@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="infratech-favicon-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E5C563" />
+      <stop offset="100%" stop-color="#B0871E" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#080808" />
+  <path d="M32 13L53.5 47H47L32 23.2L17 47H10.5L32 13Z" fill="url(#infratech-favicon-gold)" />
+  <path d="M32 30L42.5 47H37.2L32 38.4L26.8 47H21.5L32 30Z" fill="url(#infratech-favicon-gold)" fill-opacity="0.6" />
+</svg>
