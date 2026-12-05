@@ -58,8 +58,13 @@ function Wait-Http([string]$Url, [int]$Seconds = 40) {
 function Escape-Xml([string]$Text) { return [Security.SecurityElement]::Escape($Text) }
 
 try {
-  if (-not (Test-Path "$Src\app\node\node.exe")) {
+  if (-not (Test-Path "$Src\app\client") -or -not (Test-Path "$Src\app\server")) {
     throw "Рядом с install.ps1 нет папки app. Запускайте install.cmd из распакованного архива."
+  }
+  # Лёгкий пакет (build-package.ps1 -AppOnly) везёт только код: Node.js и tools остаются от прошлой установки.
+  $isAppOnly = -not (Test-Path "$Src\app\node\node.exe")
+  if ($isAppOnly -and -not (Test-Path "$InstallDir\app\node\node.exe")) {
+    throw "Это лёгкий пакет обновления без Node.js, а сайт в $InstallDir ещё не установлен. Соберите полный пакет."
   }
   if ((Resolve-Path $Src).Path.TrimEnd("\") -ieq $InstallDir.TrimEnd("\")) {
     throw "Архив распакован прямо в $InstallDir. Переименуйте эту папку (например, в $InstallDir-setup) и запустите install.cmd из неё."
@@ -99,8 +104,14 @@ try {
   foreach ($dir in "config", "data", "logs", "certs", "services", "caddy-data") {
     New-Item -ItemType Directory -Force -Path "$InstallDir\$dir" | Out-Null
   }
-  Copy-Mirror "$Src\app" "$InstallDir\app"
-  Copy-Mirror "$Src\tools" "$InstallDir\tools"
+  if ($isAppOnly) {
+    # /MIR по всей app удалил бы node.exe, которого нет в лёгком пакете, — зеркалим только код.
+    Copy-Mirror "$Src\app\client" "$InstallDir\app\client"
+    Copy-Mirror "$Src\app\server" "$InstallDir\app\server"
+  } else {
+    Copy-Mirror "$Src\app" "$InstallDir\app"
+    Copy-Mirror "$Src\tools" "$InstallDir\tools"
+  }
   foreach ($file in "export-requests.cmd", "export-requests.ps1", "ИНСТРУКЦИЯ.md", "version.txt") {
     if (Test-Path "$Src\$file") { Copy-Item "$Src\$file" "$InstallDir\$file" -Force }
   }

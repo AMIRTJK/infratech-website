@@ -7,12 +7,17 @@
   В пакет входит всё для запуска: Node.js, собранные client и server с зависимостями,
   Caddy (прокси на 80/443) и WinSW (запуск программ службами Windows).
   Сборка идёт во временной копии проекта, ваши node_modules и .env не затрагиваются.
+
+  -AppOnly — лёгкий пакет для обновления уже установленного сайта: только код (client и server),
+  без Node.js, Caddy и WinSW. Архив в разы меньше, поэтому быстрее переносится через RDP.
+  Node.js на сервере остаётся прежним — при смене мажорной версии Node собирайте полный пакет.
 #>
 param(
   [string]$NodeMajor = "22",
   [string]$CaddyVersion = "2.10.2",
   [string]$WinswVersion = "2.12.0",
-  [string]$SiteUrl = "https://infratech.tj"
+  [string]$SiteUrl = "https://infratech.tj",
+  [switch]$AppOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -79,14 +84,16 @@ if (-not (Test-Path $NodeDir)) {
 $env:Path = "$NodeDir;$env:Path"
 Write-Host "Node.js $nodeVersion"
 
-Write-Step "Caddy $CaddyVersion и WinSW $WinswVersion"
-$caddyDir = Join-Path $Cache "caddy-$CaddyVersion"
-if (-not (Test-Path (Join-Path $caddyDir "caddy.exe"))) {
-  $caddyZip = Get-Cached "https://github.com/caddyserver/caddy/releases/download/v$CaddyVersion/caddy_${CaddyVersion}_windows_amd64.zip" "caddy-$CaddyVersion.zip"
-  New-Item -ItemType Directory -Force -Path $caddyDir | Out-Null
-  Invoke-Native $caddyDir "tar.exe" @("-xf", $caddyZip)
+if (-not $AppOnly) {
+  Write-Step "Caddy $CaddyVersion и WinSW $WinswVersion"
+  $caddyDir = Join-Path $Cache "caddy-$CaddyVersion"
+  if (-not (Test-Path (Join-Path $caddyDir "caddy.exe"))) {
+    $caddyZip = Get-Cached "https://github.com/caddyserver/caddy/releases/download/v$CaddyVersion/caddy_${CaddyVersion}_windows_amd64.zip" "caddy-$CaddyVersion.zip"
+    New-Item -ItemType Directory -Force -Path $caddyDir | Out-Null
+    Invoke-Native $caddyDir "tar.exe" @("-xf", $caddyZip)
+  }
+  $winswExe = Get-Cached "https://github.com/winsw/winsw/releases/download/v$WinswVersion/WinSW-x64.exe" "WinSW-$WinswVersion-x64.exe"
 }
-$winswExe = Get-Cached "https://github.com/winsw/winsw/releases/download/v$WinswVersion/WinSW-x64.exe" "WinSW-$WinswVersion-x64.exe"
 
 Write-Step "Копирую проект во временную папку"
 Remove-Tree $Work
@@ -109,16 +116,19 @@ Invoke-Native "$Work\server" "node.exe" @("-e", "new (require('better-sqlite3'))
 
 Write-Step "Собираю пакет"
 $Pkg = Join-Path $Work "infratech-setup"
-New-Item -ItemType Directory -Force -Path "$Pkg\app\node", "$Pkg\tools" | Out-Null
-Copy-Item "$NodeDir\node.exe" "$Pkg\app\node\node.exe"
+New-Item -ItemType Directory -Force -Path "$Pkg\app" | Out-Null
+if (-not $AppOnly) {
+  New-Item -ItemType Directory -Force -Path "$Pkg\app\node", "$Pkg\tools" | Out-Null
+  Copy-Item "$NodeDir\node.exe" "$Pkg\app\node\node.exe"
+  Copy-Item (Join-Path $caddyDir "caddy.exe") "$Pkg\tools\caddy.exe"
+  Copy-Item $winswExe "$Pkg\tools\WinSW-x64.exe"
+}
 Copy-Tree "$Work\client\.next\standalone" "$Pkg\app\client"
 Copy-Tree "$Work\client\.next\static" "$Pkg\app\client\.next\static"
 if (Test-Path "$Work\client\public") { Copy-Tree "$Work\client\public" "$Pkg\app\client\public" }
 Copy-Tree "$Work\server\dist" "$Pkg\app\server\dist"
 Copy-Tree "$Work\server\node_modules" "$Pkg\app\server\node_modules"
 Copy-Item "$Work\server\package.json" "$Pkg\app\server\package.json"
-Copy-Item (Join-Path $caddyDir "caddy.exe") "$Pkg\tools\caddy.exe"
-Copy-Item $winswExe "$Pkg\tools\WinSW-x64.exe"
 Copy-Tree $Kit $Pkg
 Copy-Item "$Root\docs\DEPLOY.md" "$Pkg\ИНСТРУКЦИЯ.md"
 
@@ -126,7 +136,8 @@ try { $commit = (git -C $Root rev-parse --short HEAD) } catch { $commit = "не�
 $stamp = Get-Date -Format "yyyyMMdd-HHmm"
 Set-Content -Path "$Pkg\version.txt" -Value "Сборка $stamp, коммит $commit, Node.js $nodeVersion" -Encoding UTF8
 
-$zip = Join-Path $Out "infratech-$stamp.zip"
+$kind = if ($AppOnly) { "app" } else { "full" }
+$zip = Join-Path $Out "infratech-$kind-$stamp.zip"
 # tar из Windows 10+ пакует zip заметно быстрее Compress-Archive и не ломается на длинных путях.
 Invoke-Native $Work "tar.exe" @("-a", "-c", "-f", $zip, "infratech-setup")
 Remove-Tree $Work
